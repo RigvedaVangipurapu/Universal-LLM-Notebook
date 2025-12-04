@@ -1,0 +1,184 @@
+Product Requirements Document (PRD)
+
+Project: Universal LLM Notebooks Extension
+
+1. Overview
+
+Goal: Build a Chrome Extension (Manifest V3) that allows users to "clip" or save chat threads from major LLM platforms (ChatGPT, Claude, Gemini) into organized, searchable "Notebooks" within a local dashboard.
+
+Target Audience: Developers, researchers, and power users who use multiple AI tools and need a centralized place to store prompt engineering results.
+
+2. Core Features (MVP)
+
+2.1 Chat Scraping (The "Clipper")
+
+Functionality: When the user clicks the extension icon or a context menu item, the extension must parse the DOM of the active tab.
+
+Supported Platforms:
+
+ChatGPT: Extract user prompts and AI responses.
+
+Claude: Extract user prompts and AI responses.
+
+Gemini: Extract user prompts and AI responses.
+
+Data to Capture:
+
+Title of the chat (from document title or first prompt).
+
+Source URL.
+
+Timestamp.
+
+Full conversation history (Role: User/Assistant, Content: Text).
+
+2.2 Notebook Management
+
+Create/Delete: Users can create named notebooks (e.g., "Python Help", "Creative Writing").
+
+Tagging (Optional for MVP): Color-coding for notebooks.
+
+Assignment: Users select which notebook to save a chat to at the moment of capture.
+
+2.3 The Dashboard (Manager UI)
+
+View: A full-page tab (Chrome Extension "Option" page or a dedicated HTML entry point) to view saved chats.
+
+Search: Full-text search across all saved chats.
+
+Read Mode: A clean, distraction-free reader for saved threads.
+
+2.4 Data Storage
+
+Primary: chrome.storage.local (Client-side only for privacy).
+
+Limit: Handle storage quotas efficiently (warn user if approaching browser limits).
+
+3. Technical Specifications
+
+3.1 Architecture
+
+Manifest Version: V3
+
+Framework: React + Tailwind CSS (for both Popup and Dashboard).
+
+Build Tool: Vite or Webpack.
+
+3.2 Data Structure (TypeScript Interfaces)
+
+type Role = 'user' | 'assistant' | 'system';
+
+interface Message {
+  id: string;
+  role: Role;
+  content: string; // HTML or Markdown
+  timestamp: number;
+}
+
+interface SavedChat {
+  id: string; // UUID
+  source: 'ChatGPT' | 'Claude' | 'Gemini';
+  originalUrl: string;
+  title: string;
+  notebookId: string;
+  messages: Message[];
+  capturedAt: number; // Unix timestamp
+}
+
+interface Notebook {
+  id: string;
+  name: string;
+  color: string;
+  createdAt: number;
+}
+
+
+3.3 DOM Scraping Strategy (Content Scripts)
+
+Note: DOM classes change frequently. The scraper must be modular so selectors can be updated easily without breaking the core app.
+
+Selectors (Subject to Change - Verify manually):
+
+ChatGPT: Look for [data-message-author-role="user"] and [data-message-author-role="assistant"].
+
+Claude: Look for .font-user-message and .font-claude-message within grid containers.
+
+Gemini: Look for message-content or specific Angular component attributes.
+
+Requirement: Content scripts should be injected programmatically or declared with matches in manifest.json.
+
+4. User Flows
+
+Flow A: Saving a Chat
+
+User is on chatgpt.com.
+
+User clicks Extension Icon.
+
+Popup opens:
+
+Shows "ChatGPT Detected".
+
+Dropdown: "Select Notebook" (defaults to "General").
+
+Button: "Save Chat".
+
+Action:
+
+Content script scrapes DOM.
+
+Sends data to background.js.
+
+background.js saves to chrome.storage.local.
+
+Popup shows "Success" checkmark.
+
+Flow B: Reviewing Notes
+
+User opens Extension Popup.
+
+Clicks "Open Dashboard".
+
+New Tab opens with the React Application.
+
+User selects "Coding" notebook on sidebar.
+
+User clicks a chat title to read the history.
+
+5. Implementation Phases
+
+Phase 1: Skeleton & Manifest
+
+Set up React project with Vite.
+
+Create manifest.json.
+
+Ensure Popup and Options page render correctly in Chrome.
+
+Phase 2: The Scraper (Content Script)
+
+Write content.js.
+
+Implement message passing: Popup -> Background -> Content Script -> Response.
+
+Test scraping on ChatGPT first (easiest DOM).
+
+Phase 3: Storage & Dashboard
+
+Implement chrome.storage logic.
+
+Build the Sidebar and Chat Viewer components (Reuse the React prototype provided).
+
+Phase 4: Polish
+
+Add "Copy to Clipboard" for code blocks in saved chats.
+
+Add "Export to JSON" feature.
+
+6. Success Metrics
+
+Accuracy: Scraper captures 100% of visible text in a thread.
+
+Speed: Saving a chat takes < 1 second.
+
+Persistence: Data survives browser restart.
